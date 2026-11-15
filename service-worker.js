@@ -1,4 +1,4 @@
-const CACHE_NAME = "time-adventure-v1.13.13";
+const CACHE_NAME = "time-adventure-v1.14.0";
 const APP_SHELL = [
   "./",
   "./index.html",

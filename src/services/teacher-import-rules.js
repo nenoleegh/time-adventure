@@ -1,5 +1,6 @@
 import { addDays, dateKey, parseDateKey } from "../utils/date.js";
-import { detectSubject } from "./task-rules.js?v=1.13.13";
+import { detectSubject } from "./task-rules.js?v=1.14.0";
+import { classifyTeacherImportSegment } from "./teacher-import-classifier.js?v=1.14.0";
 
 export const DEFAULT_IMPORT_SETTINGS = {
   identifiers: [],
@@ -52,7 +53,7 @@ const WEEKDAY_NUMBER = {
 };
 
 const TASK_CUES =
-  /作业|练习册|练习卷|练习|习题|口算|计算|练计算|每日一题|背诵|背书本|背课文|背书|默写|家默|听写|单词|词语|预习|复习|抄写|阅读|作文|试卷|卷子|手抄报|读书|朗读|读课文|整理错题|订正|修改|批注|启智|仿照|画图|写自己|数学书|语文书|英语书|(?:^|[，；\s])完成|准备/;
+  /作业|练习册|练习卷|练习|习题|口算|计算|练计算|每日一题|背诵|背书本|背课文|背书|默写|家默|听写|单词|生词|词语|预习|复习|抄写|抄录|阅读|作文|四问四答|问四答|试卷|卷子|手抄报|读书|朗读|读课文|整理错题|订正|修改|批注|启智|仿照|仿写|画图|写自己|数学书|语文书|英语书|(?:^|[，；\s])完成|准备/;
 const FEEDBACK_CUES =
   /完成情况|学习情况|表现|反馈|表扬|批评|全对|满分|优秀|进步|学霸|之星|未交|缺交|补交|未完成|未按时|不合格|错误较多|错题|未订正|没订正|没有订正|需加强|迟到/;
 
@@ -174,11 +175,30 @@ export function inferDueDate(text, today = dateKey()) {
 }
 
 function inferTaskDate(text, today, fallback) {
+  const checkReference = String(text || "").match(
+    /((?:本周|下周)?(?:周|星期|礼拜)[一二三四五六日天])[^。；;]{0,16}(?:评讲|检查|复查|再查)/,
+  );
+  if (checkReference) {
+    return addDays(inferDueDate(checkReference[1], today), -1);
+  }
   const withoutFutureActivity = String(text || "").replace(
     /(?:明天|明日)(?:课堂)?(?:堂练|小测|测验|考试)/g,
     "",
   );
   return inferDueDate(withoutFutureActivity, today) || fallback || today;
+}
+
+function inferTaskDeadlineNote(text, today) {
+  const checkReference = String(text || "").match(
+    /((?:本周|下周)?(?:周|星期|礼拜)[一二三四五六日天])[^。；;]{0,16}(?:评讲|检查|复查|再查)/,
+  );
+  if (!checkReference) return "";
+  const checkDate = inferDueDate(checkReference[1], today);
+  const completionDate = addDays(checkDate, -1);
+  const label = checkReference[1].replace(/^本周|^下周/, "");
+  return parseDateKey(completionDate).getDay() === 0
+    ? `周末完成，${label}检查`
+    : `${label}检查`;
 }
 
 function upcomingSunday(today) {
@@ -215,15 +235,19 @@ function stripBrackets(value) {
 
 function detectSection(rawLine, today) {
   const clean = stripBrackets(rawLine)
+    .replace(/[0-9]\uFE0F?\u20E3/g, "")
     .replace(/^[#*\-\s]+/, "")
     .trim();
   if (!clean || clean.length > 36) return null;
   const divider = clean.search(/[：:]/);
   const prefix = (divider >= 0 ? clean.slice(0, divider) : clean).trim();
   const content = divider >= 0 ? clean.slice(divider + 1).trim() : "";
+  const feedbackHeading = prefix
+    .replace(/[（(][^）)]*[）)]\s*$/, "")
+    .trim();
   const isFeedback =
     /(?:完成情况|学习情况|学习反馈|情况反馈|表现情况|课堂小结|小结|反馈)$/.test(
-      prefix,
+      feedbackHeading,
     );
   const headingWithoutNumber = prefix
     .replace(/^[一二三四五六七八九十0-9]+\s*[、.．]\s*/, "")
@@ -415,7 +439,7 @@ function cleanTaskTitle(value) {
 function looksLikeTask(text) {
   if (!TASK_CUES.test(text)) return false;
   if (/完成情况|情况反馈|以下同学|表扬名单|批评名单/.test(text)) return false;
-  return text.length >= 3;
+  return text.length >= 3 || /^(?:预习|复习)$/.test(text);
 }
 
 function taskTypeFromTitle(title) {
@@ -435,6 +459,8 @@ function splitTaskClauses(text) {
         /^(?:请|再|并|然后|还要|另|先)?(?:预习|复习|订正|补完|完成|背诵|背读|默写|家默|听写|朗读|阅读|抄写|练计算|练习|做)/.test(
           rest.trim(),
         );
+      const continuesPreviousAction =
+        /^并(?:订正|修改|检查)/.test(rest.trim());
       const currentHasAction =
         /^(?:请|先)?(?:预习|复习|订正|补完|完成|背诵|背|默写|家默|听写|朗读|阅读|抄写|练计算|练习|做|根据)/.test(
           current.trim(),
@@ -442,7 +468,12 @@ function splitTaskClauses(text) {
       const continuesReadingTask =
         /^(?:请|先)?(?:阅读|朗读|背诵)/.test(current.trim()) &&
         /^(?:完成|读完|背完)(?:一篇|一页|一章|一次|一段)/.test(rest.trim());
-      if (startsNewAction && currentHasAction && !continuesReadingTask) {
+      if (
+        startsNewAction &&
+        currentHasAction &&
+        !continuesReadingTask &&
+        !continuesPreviousAction
+      ) {
         clauses.push(current.trim());
         current = "";
         continue;
@@ -721,6 +752,12 @@ export function parseTeacherMessage(text, options = {}) {
   let lastRelevantFeedback = null;
 
   for (const originalLine of lines) {
+    const strippedLine = stripBrackets(originalLine);
+    const inlineHomework = strippedLine.match(
+      /^(.{0,80}?)(?:今天作业|今日作业|作业为|作业如下)[：:]\s*(.+)$/,
+    );
+    const homeworkHeadingOnly =
+      /(?:今天作业|今日作业|作业为|作业如下)[：:]\s*$/.test(strippedLine);
     const detected = detectSection(originalLine, today);
     let line = originalLine;
     if (detected) {
@@ -740,6 +777,20 @@ export function parseTeacherMessage(text, options = {}) {
       };
       if (!detected.content) continue;
       line = detected.content;
+    } else if (homeworkHeadingOnly) {
+      section = {
+        ...section,
+        kind: "homework",
+        date: inferDueDate(strippedLine, today) || section.date || today,
+      };
+      continue;
+    } else if (inlineHomework) {
+      section = {
+        ...section,
+        kind: "homework",
+        date: inferDueDate(inlineHomework[1], today) || section.date || today,
+      };
+      line = inlineHomework[2];
     }
 
     const identifierOnly = identifierHeading(line, settings.identifiers);
@@ -755,6 +806,7 @@ export function parseTeacherMessage(text, options = {}) {
     for (const sentence of splitSentences(line).flatMap(splitMixedTaskFeedback)) {
       const matchedIdentifiers = matchedKeywords(sentence, settings.identifiers);
       const targetMatches = !settings.identifiers.length || matchedIdentifiers.length > 0;
+      const classifier = classifyTeacherImportSegment(sentence);
       const followupCheck = sentence.match(
         /^[（(]?\s*((?:本周|下周)?(?:周|星期)[一二三四五六日天]).{0,5}(?:再)?(?:检查|复查)/,
       );
@@ -821,17 +873,45 @@ export function parseTeacherMessage(text, options = {}) {
         matchedKeywords(sentence, settings.praiseKeywords).length > 0 ||
         matchedKeywords(sentence, settings.criticismKeywords).length > 0;
       const taskLike = looksLikeTask(sentence);
+      const bayesFeedback =
+        classifier.label === "feedback" && classifier.confidence >= 0.62;
+      const bayesIgnore =
+        classifier.label === "ignore" && classifier.confidence >= 0.72;
+      const bayesTask =
+        classifier.label === "task" &&
+        classifier.confidence >= 0.7 &&
+        !/今天学习|课堂学习|课堂情况/.test(sentence);
+      const classIntro =
+        /^(?:今天学习|课堂学习|学习了)|^(?:今天|课堂)[^。；;]{0,10}(?:学习了|完成了|评讲了|讲解了)/.test(
+          sentence,
+        );
+      const explicitTaskAction =
+        /抄写|抄录|默写|背诵|背书|背书本|背课文|预习|复习|订正|整理|阅读|作文|仿写|完成|批注|练习|写|交|提交/.test(
+          sentence,
+        ) && !classIntro;
       const explicitFeedback =
         /表扬|批评|全对|满分|优秀|进步|学霸|之星|没交|未交|缺交|少做|补交|未按时|未能按时|不合格|没及时订正|没有及时订正|没订正|未订正|没有订正|需加强|需要.{0,4}(?:订正|加强|重做)/.test(
           sentence,
         );
       const shouldTreatAsFeedback =
-        explicitFeedback || (!taskLike && hasCustomFeedbackKeyword);
+        explicitFeedback ||
+        (!taskLike && hasCustomFeedbackKeyword) ||
+        (section.kind === "feedback" && bayesFeedback);
       const ownFeedback =
         FEEDBACK_CUES.test(sentence) ||
         hasCustomFeedbackKeyword ||
-        explicitFeedback;
+        explicitFeedback ||
+        bayesFeedback;
       const hasOwnership = targetMatches || section.identifierMatched;
+
+      if (
+        /^(?:以上是|截止目前|除去第一第二列)/.test(sentence) &&
+        settings.identifiers.length &&
+        !hasOwnership
+      ) {
+        ignoredFeedbackCount += 1;
+        continue;
+      }
 
       if (
         ownFeedback &&
@@ -869,8 +949,11 @@ export function parseTeacherMessage(text, options = {}) {
       }
 
       const shouldParseTask =
-        section.kind === "homework" ||
-        (section.kind !== "feedback" && looksLikeTask(sentence));
+        (!bayesIgnore || explicitTaskAction) &&
+        (
+          (section.kind === "homework" && (taskLike || bayesTask)) ||
+          (section.kind !== "feedback" && (taskLike || bayesTask))
+        );
       if (!shouldParseTask || /完成情况|情况反馈|以下同学/.test(sentence)) continue;
 
       const pieces = sentence
@@ -878,7 +961,15 @@ export function parseTeacherMessage(text, options = {}) {
         .flatMap((piece) => piece.split(/；|;/))
         .flatMap(splitTaskClauses)
         .map(cleanTaskTitle)
-        .filter((piece) => piece.length >= 3 && looksLikeTask(piece));
+        .filter((piece) => {
+          if (piece.length < 3 && !/^(?:预习|复习)$/.test(piece)) return false;
+          if (looksLikeTask(piece)) return true;
+          const pieceClassifier = classifyTeacherImportSegment(piece);
+          return (
+            pieceClassifier.label === "task" &&
+            pieceClassifier.confidence >= 0.72
+          );
+        });
       for (const title of pieces) {
         rawTasks.push({
           title,
@@ -893,6 +984,7 @@ export function parseTeacherMessage(text, options = {}) {
                 : messageSubject),
           type: taskTypeFromTitle(title),
           sourceExcerpt: originalLine.slice(0, 200),
+          deadlineNote: inferTaskDeadlineNote(sentence, today),
         });
       }
     }

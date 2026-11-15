@@ -614,6 +614,79 @@ test("annotation homework is captured and future class drills do not move review
   assert.equal(reviewTask.date, "2026-11-02");
 });
 
+test("english QA, standalone preview and Monday review are parsed as weekend work", () => {
+  const parsed = parseTeacherMessage(
+    `英语-示例老师 18:39:45
+2️⃣作业布置
+1.写四问四答（图一）
+How can we stay healthy?
+We should...
+2.背诵第40页对话、预习。
+3.订正练习册，周一评讲且再查订正。
+3️⃣作业反馈（最后一张图）
+今天查练习册订正，订正做得较好的同学有：91.92.93。`,
+    {
+      today: "2026-11-06",
+      settings: {
+        ...realMessageSettings,
+        identifiers: ["91"],
+      },
+      now: new Date(2026, 10, 6, 19, 0),
+    },
+  );
+  assert.ok(parsed.tasks.some((task) => task.title === "写四问四答（图一）"));
+  assert.ok(parsed.tasks.some((task) => task.title === "背诵第40页对话"));
+  assert.ok(parsed.tasks.some((task) => task.title === "预习"));
+  const reviewTask = parsed.tasks.find((task) => task.title.includes("订正练习册"));
+  assert.ok(reviewTask);
+  assert.equal(reviewTask.date, "2026-11-08");
+  assert.equal(reviewTask.deadlineNote, "周末完成，周一检查");
+  assert.equal(
+    parsed.tasks.some((task) => /作业反馈|较好的同学有/.test(task.title)),
+    false,
+  );
+});
+
+test("inline homework lead-in is ignored and connected correction stays with its task", () => {
+  const parsed = parseTeacherMessage(
+    `语文-示例老师 17:08:35
+今天学习了17课第一课时，并留了时间完成习作修改，今天作业：
+1、未修改好的同学请继续修改习作；
+2、完成一张练习册附带的练习卷五，并订正；
+3、完成17课一号本（部分同学已完成）；
+4、完成阅读手册一份。
+5、以上是本周作业完成情况。截止目前还有两位同学有作业未完成。请根据作业登记进行补写订正。`,
+    {
+      today: "2026-11-15",
+      settings: {
+        ...realMessageSettings,
+        identifiers: ["20"],
+      },
+      now: new Date(2026, 10, 15, 10, 0),
+    },
+  );
+  assert.equal(
+    parsed.tasks.some((task) => task.title.includes("今天学习了")),
+    false,
+  );
+  assert.ok(
+    parsed.tasks.some(
+      (task) =>
+        task.title === "完成一张练习册附带的练习卷五，并订正" &&
+        task.estimatedMinutes === 30,
+    ),
+  );
+  assert.equal(
+    parsed.tasks.some((task) => task.title.includes("截止目前")),
+    false,
+  );
+  assert.ok(
+    parsed.tasks.some(
+      (task) => task.title === "根据作业登记进行补写订正",
+    ),
+  );
+});
+
 test("legacy imports are rematched to the correct subject section", () => {
   const importRecord = {
     id: "import_legacy",

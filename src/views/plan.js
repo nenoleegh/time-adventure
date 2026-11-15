@@ -10,9 +10,9 @@ import {
   estimateFeedback,
   resolveTaskSubject,
   TASK_TYPES,
-} from "../services/task-rules.js?v=1.13.13";
+} from "../services/task-rules.js?v=1.14.0";
 import { escapeHtml, icon, statusPill } from "../ui/html.js";
-import { scheduleTimelineHtml } from "./schedule-timeline.js?v=1.13.13";
+import { scheduleTimelineHtml } from "./schedule-timeline.js?v=1.14.0";
 import {
   buildCourseOccurrences,
   courseDurationMinutes,
