@@ -4,7 +4,7 @@ import {
   putRecord,
   transactionDone,
   openDatabase,
-} from "./db.js?v=1.14.0";
+} from "./db.js?v=1.14.2";
 import { makeId } from "../utils/id.js";
 import { dateKey } from "../utils/date.js";
 import {
@@ -22,7 +22,7 @@ import {
   petNameIsValid,
   isPetSleepTime,
   PET_SLEEP_LABEL,
-} from "./pet-rules.js?v=1.14.0";
+} from "./pet-rules.js?v=1.14.2";
 
 function nowIso() {
   return new Date().toISOString();

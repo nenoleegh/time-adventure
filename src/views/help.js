@@ -1,4 +1,4 @@
-import { icon } from "../ui/html.js?v=1.14.0";
+import { icon } from "../ui/html.js?v=1.14.2";
 
 const guideSteps = [
   {

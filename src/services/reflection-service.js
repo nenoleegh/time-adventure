@@ -1,5 +1,5 @@
-import { getRecord, putRecord } from "./db.js?v=1.14.0";
-import { awardReflection } from "./ledger-service.js?v=1.14.0";
+import { getRecord, putRecord } from "./db.js?v=1.14.2";
+import { awardReflection } from "./ledger-service.js?v=1.14.2";
 
 export function emptyReflection(day) {
   return {

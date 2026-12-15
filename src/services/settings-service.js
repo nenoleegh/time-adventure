@@ -1,8 +1,8 @@
-import { getRecord, putRecord, getAll, transactionDone, openDatabase } from "./db.js?v=1.14.0";
-import { DEFAULT_SETTINGS } from "./reward-rules.js?v=1.14.0";
+import { getRecord, putRecord, getAll, transactionDone, openDatabase } from "./db.js?v=1.14.2";
+import { DEFAULT_SETTINGS } from "./reward-rules.js?v=1.14.2";
 import { makeId } from "../utils/id.js";
-import { hashPin, makeSalt, validatePin } from "../utils/pin.js?v=1.14.0";
-import { DEFAULT_IMPORT_SETTINGS } from "./teacher-import-rules.js?v=1.14.0";
+import { hashPin, makeSalt, validatePin } from "../utils/pin.js?v=1.14.2";
+import { DEFAULT_IMPORT_SETTINGS } from "./teacher-import-rules.js?v=1.14.2";
 
 function normalizedImporterSettings(value = {}) {
   return {

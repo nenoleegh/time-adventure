@@ -185,11 +185,11 @@ test("low food or water creates a time-based illness risk", () => {
     lastEffectiveCareAt: new Date("2026-10-04T07:00:00.000Z").toISOString(),
   };
   assert.equal(
-    petStatusFor(base, new Date("2026-10-04T19:59:00.000Z")),
+    petStatusFor(base, new Date("2026-10-05T01:59:00.000Z")),
     "healthy",
   );
   assert.equal(
-    petStatusFor(base, new Date("2026-10-04T20:01:00.000Z")),
+    petStatusFor(base, new Date("2026-10-05T02:01:00.000Z")),
     "sick",
   );
   const bothLow = {
@@ -197,7 +197,11 @@ test("low food or water creates a time-based illness risk", () => {
     needs: { ...base.needs, hydration: 20 },
   };
   assert.equal(
-    petStatusFor(bothLow, new Date("2026-10-04T14:01:00.000Z")),
+    petStatusFor(bothLow, new Date("2026-10-04T17:59:00.000Z")),
+    "healthy",
+  );
+  assert.equal(
+    petStatusFor(bothLow, new Date("2026-10-04T18:01:00.000Z")),
     "sick",
   );
 });

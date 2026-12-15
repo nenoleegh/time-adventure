@@ -5,7 +5,7 @@ import {
   getRecord,
   putMany,
   putRecord,
-} from "./db.js?v=1.14.0";
+} from "./db.js?v=1.14.2";
 import { makeId } from "../utils/id.js";
 import { dateKey } from "../utils/date.js";
 import {
@@ -20,13 +20,13 @@ import {
   normalizeActualMinutes,
   scheduledMinutesFitDay,
   shiftConflictingTasks,
-} from "./task-rules.js?v=1.14.0";
-import { awardTask } from "./ledger-service.js?v=1.14.0";
+} from "./task-rules.js?v=1.14.2";
+import { awardTask } from "./ledger-service.js?v=1.14.2";
 import {
   minutesToTime,
   parseTeacherMessage,
   timeToMinutes,
-} from "./teacher-import-rules.js?v=1.14.0";
+} from "./teacher-import-rules.js?v=1.14.2";
 
 export async function getTasksForDate(day) {
   const tasks = await getAllByIndex("tasks", "date", day);

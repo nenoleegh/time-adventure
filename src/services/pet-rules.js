@@ -3,6 +3,8 @@ export const PET_MILESTONES = {
   sickHours: 72,
   endHours: 144,
   recoveryHours: 6,
+  lowNeedSingleHours: 18,
+  lowNeedDoubleHours: 10,
 };
 
 export const PET_WEIGHT = {
@@ -132,7 +134,10 @@ export function petHealthRisk(profile, now = new Date()) {
           HOUR_MS,
       )
     : 0;
-  const thresholdHours = lowNeeds === 2 ? 6 : 12;
+  const thresholdHours =
+    lowNeeds === 2
+      ? PET_MILESTONES.lowNeedDoubleHours
+      : PET_MILESTONES.lowNeedSingleHours;
   return {
     lowNeeds,
     lowHours,
