@@ -1,8 +1,8 @@
-import { getRecord, putRecord, getAll, transactionDone, openDatabase } from "./db.js?v=1.14.2";
-import { DEFAULT_SETTINGS } from "./reward-rules.js?v=1.14.2";
+import { getRecord, putRecord, getAll, transactionDone, openDatabase } from "./db.js?v=1.14.3";
+import { DEFAULT_SETTINGS } from "./reward-rules.js?v=1.14.3";
 import { makeId } from "../utils/id.js";
-import { hashPin, makeSalt, validatePin } from "../utils/pin.js?v=1.14.2";
-import { DEFAULT_IMPORT_SETTINGS } from "./teacher-import-rules.js?v=1.14.2";
+import { hashPin, makeSalt, validatePin } from "../utils/pin.js?v=1.14.3";
+import { DEFAULT_IMPORT_SETTINGS } from "./teacher-import-rules.js?v=1.14.3";
 
 function normalizedImporterSettings(value = {}) {
   return {
@@ -26,20 +26,24 @@ function normalizedProducts(value) {
     : DEFAULT_SETTINGS.products.map((product) => ({ ...product }));
 }
 
+export function normalizeSettingsRecord(stored = {}) {
+  const value =
+    stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  return {
+    ...DEFAULT_SETTINGS,
+    ...value,
+    products: normalizedProducts(value.products),
+    importerSettings: normalizedImporterSettings(value.importerSettings),
+  };
+}
+
 export async function getSettings() {
   const stored = await getRecord("settings", "family");
   if (stored) {
-    return {
-      ...DEFAULT_SETTINGS,
-      ...stored,
-      products: normalizedProducts(stored.products),
-      importerSettings: normalizedImporterSettings(stored.importerSettings),
-    };
+    return normalizeSettingsRecord(stored);
   }
   const fresh = {
-    ...DEFAULT_SETTINGS,
-    products: normalizedProducts(),
-    importerSettings: normalizedImporterSettings(),
+    ...normalizeSettingsRecord(),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };

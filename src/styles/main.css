@@ -3037,7 +3037,7 @@ textarea {
   z-index: 3;
   left: 50%;
   bottom: 16px;
-  width: min(390px, 64%);
+  width: min(330px, 88%);
   transform: translateX(-43%) scale(var(--pet-scale, .64));
   transform-origin: 50% 100%;
   filter: drop-shadow(0 15px 7px rgba(25, 82, 63, 0.18));
@@ -3067,14 +3067,15 @@ textarea {
 }
 
 .pet-state-sprite {
-  width: 364px;
-  height: 455px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
   margin: 0 auto;
   background-image: var(--state-sprite);
   background-repeat: no-repeat;
-  background-size: 2184px 455px;
+  background-size: 600% 100%;
   image-rendering: pixelated;
-  animation: pet-state-frames 2.4s steps(6, end) infinite;
+  animation: pet-state-frames 2.4s linear infinite;
 }
 
 .pet-state-sprite.state-hungry,
@@ -3101,10 +3102,33 @@ textarea {
 }
 
 .pet-state-sprite.state-walk {
+  --pet-roam-distance: clamp(32px, 10vw, 140px);
   animation:
-    pet-state-frames .9s steps(6, end) infinite,
+    pet-state-frames .9s linear infinite,
     pet-walk-roam 3.6s linear infinite;
   transform-origin: 50% 100%;
+}
+
+@supports (width: 1cqw) {
+  .pet-scene {
+    container-type: size;
+  }
+
+  .pet-sprite-wrap {
+    width: min(390px, 88cqw, 66cqh);
+  }
+
+  .pet-speech {
+    bottom: calc(28px + var(--pet-sprite-height, 52.8cqh));
+  }
+
+  .pet-state-sprite.state-walk {
+    --pet-roam-distance: clamp(
+      24px,
+      calc((100cqw - var(--pet-width-cqh, 56.1cqh)) / 2 - 24px),
+      220px
+    );
+  }
 }
 
 .hatch-in-progress {
@@ -3756,13 +3780,37 @@ textarea {
 }
 
 @keyframes pet-state-frames {
-  to { background-position-x: -2184px; }
+  0% {
+    background-position-x: 0%;
+    animation-timing-function: steps(1, end);
+  }
+  16.667% {
+    background-position-x: 20%;
+    animation-timing-function: steps(1, end);
+  }
+  33.333% {
+    background-position-x: 40%;
+    animation-timing-function: steps(1, end);
+  }
+  50% {
+    background-position-x: 60%;
+    animation-timing-function: steps(1, end);
+  }
+  66.667% {
+    background-position-x: 80%;
+    animation-timing-function: steps(1, end);
+  }
+  83.333%,
+  100% {
+    background-position-x: 100%;
+    animation-timing-function: steps(1, end);
+  }
 }
 
 @keyframes pet-walk-roam {
   0% { transform: translateX(0) scaleX(1); }
-  45% { transform: translateX(260px) scaleX(1); }
-  50% { transform: translateX(260px) scaleX(-1); }
+  45% { transform: translateX(var(--pet-roam-distance, 32px)) scaleX(1); }
+  50% { transform: translateX(var(--pet-roam-distance, 32px)) scaleX(-1); }
   95% { transform: translateX(0) scaleX(-1); }
   100% { transform: translateX(0) scaleX(1); }
 }
@@ -6278,8 +6326,6 @@ textarea {
 
   .pet-sprite-wrap {
     bottom: 8px;
-    width: 330px;
-    max-width: 88%;
   }
 
   .pet-needs-grid {
@@ -6968,7 +7014,6 @@ html[data-mobile-layout="true"] .pet-speech {
 }
 
 html[data-mobile-layout="true"] .pet-sprite-wrap {
-  width: min(330px, 88%);
   bottom: 8px;
 }
 

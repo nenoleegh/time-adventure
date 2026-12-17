@@ -10,8 +10,12 @@ import {
   PET_WEIGHT,
   PET_MILESTONES,
   petCareAvailability,
-} from "../services/pet-rules.js?v=1.14.2";
-import { escapeHtml, icon } from "../ui/html.js?v=1.14.2";
+} from "../services/pet-rules.js?v=1.14.3";
+import { escapeHtml, icon } from "../ui/html.js?v=1.14.3";
+
+const PET_SPRITE_ASPECT_HEIGHT = 455 / 364;
+const PET_STAGE_MAX_WIDTH_CQH = 66;
+const PET_FALLBACK_SPRITE_WIDTH = 330;
 
 function needBar(label, value, kind) {
   return `
@@ -198,22 +202,29 @@ function healthyScreen(state, profile, now = new Date()) {
     petAction === "hatch"
       ? `
         <div class="hatch-in-progress">
-          <img class="pet-sprite hatch-baby" src="./assets/dino/dino-baby.png?v=1.14.2" alt="${escapeHtml(profile.name)}刚刚孵化">
+          <img class="pet-sprite hatch-baby" src="./assets/dino/dino-baby.png?v=1.14.3" alt="${escapeHtml(profile.name)}刚刚孵化">
           <span class="hatch-shell shell-left"></span>
           <span class="hatch-shell shell-right"></span>
           <span class="hatch-spark spark-one">✦</span>
           <span class="hatch-spark spark-two">✦</span>
         </div>`
       : spriteState
-        ? `<div class="pet-state-sprite state-${spriteState}" style="--state-sprite:url('/assets/dino/animations/${spriteState}.png?v=1.14.2')"></div>`
-        : `<img class="pet-sprite" src="./assets/dino/dino-baby.png?v=1.14.2" alt="${escapeHtml(profile.name)}，一只像素小恐龙">`;
+        ? `<div class="pet-state-sprite state-${spriteState}" style="--state-sprite:url('/assets/dino/animations/${spriteState}.png?v=1.14.3')"></div>`
+        : `<img class="pet-sprite" src="./assets/dino/dino-baby.png?v=1.14.3" alt="${escapeHtml(profile.name)}，一只像素小恐龙">`;
   const speech =
     sleeping
       ? `现在已经到睡觉时间啦。每天早上 6:30 以后再来一起玩。`
       : petAction === "hatch"
       ? `啪嗒！我是${profile.name}，今天出生啦！`
       : idleSpeech(idleAction) || petSpeech(status);
-  const speechBottom = Math.min(330, Math.round(28 + 390 * sizeScale));
+  const visualWidthCqh = PET_STAGE_MAX_WIDTH_CQH * sizeScale;
+  const visualHeightCqh = visualWidthCqh * PET_SPRITE_ASPECT_HEIGHT;
+  const speechBottom = Math.min(
+    380,
+    Math.round(
+      28 + PET_FALLBACK_SPRITE_WIDTH * PET_SPRITE_ASPECT_HEIGHT * sizeScale,
+    ),
+  );
   return `
     <div class="pet-page">
       <div class="page-heading pet-heading">
@@ -228,12 +239,18 @@ function healthyScreen(state, profile, now = new Date()) {
       <div class="pet-layout">
         <div class="pet-main-column">
           <section class="pet-habitat-card">
-            <div class="pet-scene ${sleeping ? "pet-sleeping" : ""} ${action} status-${status}" style="--speech-bottom:${speechBottom}px">
+            <div
+              class="pet-scene ${sleeping ? "pet-sleeping" : ""} ${action} status-${status}"
+              style="--speech-bottom:${speechBottom}px;--pet-sprite-height:${visualHeightCqh.toFixed(2)}cqh"
+            >
               <div class="pet-window-glow"></div>
               <span class="pet-cloud one"></span>
               <span class="pet-cloud two"></span>
               <div class="pet-speech">${escapeHtml(speech)}</div>
-              <div class="pet-sprite-wrap" style="--pet-scale:${sizeScale.toFixed(2)}">
+              <div
+                class="pet-sprite-wrap"
+                style="--pet-scale:${sizeScale.toFixed(2)};--pet-width-cqh:${visualWidthCqh.toFixed(2)}cqh"
+              >
                 ${spriteMarkup}
               </div>
               ${sleeping ? `

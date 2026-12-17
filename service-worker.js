@@ -1,4 +1,4 @@
-const CACHE_NAME = "time-adventure-v1.14.2";
+const CACHE_NAME = "time-adventure-v1.14.3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,6 +34,7 @@ const APP_SHELL = [
   "./src/views/growth.js",
   "./src/views/parent.js",
   "./src/views/teacher-import.js",
+  "./src/views/help.js",
   "./src/views/schedule-timeline.js",
   "./src/views/course-import.js",
   "./src/views/pet.js",
@@ -47,7 +48,9 @@ const APP_SHELL = [
   "./src/services/redemption-service.js",
   "./src/services/reflection-service.js",
   "./src/services/report-rules.js",
+  "./src/services/reminder-rules.js",
   "./src/services/teacher-import-rules.js",
+  "./src/services/teacher-import-classifier.js",
   "./src/services/teacher-import-service.js",
   "./src/services/course-schedule-rules.js",
   "./src/services/course-schedule-service.js",
@@ -82,6 +85,10 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(async () => (await caches.match(event.request)) || caches.match("./index.html")),
+      .catch(
+        async () =>
+          (await caches.match(event.request, { ignoreSearch: true })) ||
+          caches.match("./index.html", { ignoreSearch: true }),
+      ),
   );
 });

@@ -768,6 +768,45 @@ test("legacy imports are rematched to the correct subject section", () => {
   );
 });
 
+test("same task title and feedback remain separate across subjects", () => {
+  const parsed = parseTeacherMessage(
+    `语文作业：
+1. 完成练习册
+数学作业：
+1. 完成练习册
+语文作业反馈
+1. 表扬全对的同学10人：1.2.3.4.5.6.7.8.9.10。
+数学作业反馈
+1. 表扬全对的同学10人：1.2.3.4.5.6.7.8.9.10。`,
+    {
+      today: "2026-12-17",
+      settings: { ...settings, identifiers: ["1"] },
+      existingTasks: [
+        {
+          date: "2026-12-17",
+          title: "完成练习册",
+          subject: "语文",
+        },
+      ],
+      now: new Date(2026, 11, 17, 16, 0),
+    },
+  );
+
+  assert.equal(parsed.tasks.length, 2);
+  assert.deepEqual(
+    parsed.tasks.map((task) => task.subject),
+    ["语文", "数学"],
+  );
+  assert.equal(parsed.tasks[0].duplicate, true);
+  assert.equal(parsed.tasks[1].duplicate, false);
+  assert.equal(parsed.feedback.length, 2);
+  assert.deepEqual(
+    parsed.feedback.map((item) => item.subject),
+    ["语文", "数学"],
+  );
+  assert.equal(parsed.feedback[0].content, parsed.feedback[1].content);
+});
+
 test("Saturday scheduling starts in the morning and overflow continues on Sunday", () => {
   const plan = buildTaskSchedulePlan(
     Array.from({ length: 7 }, (_, index) => ({

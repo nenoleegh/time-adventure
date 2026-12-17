@@ -1,6 +1,9 @@
 import { addDays, dateKey, parseDateKey } from "../utils/date.js";
-import { detectSubject } from "./task-rules.js?v=1.14.2";
-import { classifyTeacherImportSegment } from "./teacher-import-classifier.js?v=1.14.2";
+import {
+  detectSubject,
+  resolveTaskSubject,
+} from "./task-rules.js?v=1.14.3";
+import { classifyTeacherImportSegment } from "./teacher-import-classifier.js?v=1.14.3";
 
 export const DEFAULT_IMPORT_SETTINGS = {
   identifiers: [],
@@ -1059,7 +1062,7 @@ export function parseTeacherMessage(text, options = {}) {
   const dedupedTasks = [];
   const seenTasks = new Set();
   for (const task of rawTasks) {
-    const key = `${task.date}|${normalize(task.title)}`;
+    const key = `${task.date}|${resolveTaskSubject(task)}|${normalize(task.title)}`;
     if (seenTasks.has(key)) continue;
     seenTasks.add(key);
     dedupedTasks.push(task);
@@ -1072,9 +1075,11 @@ export function parseTeacherMessage(text, options = {}) {
     now,
   });
   const tasks = schedulePlan.tasks.map((task) => {
+    const taskSubject = resolveTaskSubject(task);
     const duplicate = existingTasks.some(
       (existing) =>
         existing.date === task.date &&
+        resolveTaskSubject(existing) === taskSubject &&
         normalize(existing.title) === normalize(task.title),
     );
     return { ...task, duplicate };
@@ -1083,7 +1088,7 @@ export function parseTeacherMessage(text, options = {}) {
   const dedupedFeedback = [];
   const seenFeedback = new Set();
   for (const item of feedback) {
-    const key = `${item.type}|${normalize(item.content)}`;
+    const key = `${item.type}|${item.subject || "其他"}|${normalize(item.content)}`;
     if (seenFeedback.has(key)) continue;
     seenFeedback.add(key);
     dedupedFeedback.push(item);

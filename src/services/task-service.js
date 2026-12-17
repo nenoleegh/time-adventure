@@ -3,9 +3,12 @@ import {
   getAll,
   getAllByIndex,
   getRecord,
+  openDatabase,
   putMany,
   putRecord,
-} from "./db.js?v=1.14.2";
+  requestToPromise,
+  transactionDone,
+} from "./db.js?v=1.14.3";
 import { makeId } from "../utils/id.js";
 import { dateKey } from "../utils/date.js";
 import {
@@ -20,13 +23,13 @@ import {
   normalizeActualMinutes,
   scheduledMinutesFitDay,
   shiftConflictingTasks,
-} from "./task-rules.js?v=1.14.2";
-import { awardTask } from "./ledger-service.js?v=1.14.2";
+} from "./task-rules.js?v=1.14.3";
+import { planTaskReward } from "./ledger-service.js?v=1.14.3";
 import {
   minutesToTime,
   parseTeacherMessage,
   timeToMinutes,
-} from "./teacher-import-rules.js?v=1.14.2";
+} from "./teacher-import-rules.js?v=1.14.3";
 
 export async function getTasksForDate(day) {
   const tasks = await getAllByIndex("tasks", "date", day);
@@ -152,31 +155,66 @@ export async function pauseTask(taskId) {
 }
 
 export async function completeTask(taskId, actualMinutesOverride = null) {
-  const task = await getRecord("tasks", taskId);
-  if (!task) throw new Error("没有找到这个任务。");
-  if (task.status === "completed") {
-    return { task, reward: { added: false, amount: 0 } };
-  }
-  if (!canCompleteTask(task)) {
-    return { task, reward: { added: false, amount: 0 } };
-  }
-
-  const fallbackMinutes = elapsedMinutes(task) || task.estimatedMinutes;
-  const actualMinutes = normalizeActualMinutes(
-    actualMinutesOverride,
-    fallbackMinutes,
+  const db = await openDatabase();
+  const transaction = db.transaction(
+    ["tasks", "ledger", "settings"],
+    "readwrite",
   );
+  const taskStore = transaction.objectStore("tasks");
+  const ledgerStore = transaction.objectStore("ledger");
+  const settingsStore = transaction.objectStore("settings");
+  try {
+    const [task, entries, storedSettings] = await Promise.all([
+      requestToPromise(taskStore.get(taskId)),
+      requestToPromise(ledgerStore.getAll()),
+      requestToPromise(settingsStore.get("family")),
+    ]);
+    if (!task) throw new Error("没有找到这个任务。");
+    if (task.status === "completed" || !canCompleteTask(task)) {
+      await transactionDone(transaction);
+      return { task, reward: { added: false, amount: 0 } };
+    }
 
-  const completed = await saveTask({
-    ...task,
-    status: "completed",
-    accumulatedMs: elapsedMs(task),
-    startedAt: null,
-    completedAt: task.completedAt || new Date().toISOString(),
-    actualMinutes,
-  });
-  const reward = await awardTask(completed);
-  return { task: completed, reward };
+    const now = new Date().toISOString();
+    const fallbackMinutes = elapsedMinutes(task) || task.estimatedMinutes;
+    const actualMinutes = normalizeActualMinutes(
+      actualMinutesOverride,
+      fallbackMinutes,
+    );
+    const completed = {
+      ...task,
+      status: "completed",
+      accumulatedMs: elapsedMs(task),
+      startedAt: null,
+      completedAt: task.completedAt || now,
+      actualMinutes,
+      updatedAt: now,
+    };
+    taskStore.put(completed);
+
+    const rewardPlan = planTaskReward({
+      task: completed,
+      entries,
+      settings: storedSettings || {},
+    });
+    if (rewardPlan.entry) ledgerStore.add(rewardPlan.entry);
+    await transactionDone(transaction);
+    return {
+      task: completed,
+      reward: {
+        added: Boolean(rewardPlan.added),
+        amount: rewardPlan.amount,
+        capped: Boolean(rewardPlan.capped),
+      },
+    };
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      // The transaction has already finished or aborted.
+    }
+    throw error;
+  }
 }
 
 export async function markTaskReminderShown(taskId, key) {
@@ -456,13 +494,16 @@ export async function backfillTaskSubjects() {
         task,
         importById.get(task.sourceImportId),
       );
-      if (resolvedSubject) {
-        changed.push({
-          ...task,
-          subject: resolvedSubject,
-          subjectBackfillVersion: SUBJECT_BACKFILL_VERSION,
-        });
-      }
+      const titleSubject = detectSubject(task.title);
+      const fallbackSubject =
+        task.subject && task.subject !== "作业"
+          ? task.subject
+          : titleSubject;
+      changed.push({
+        ...task,
+        subject: resolvedSubject || fallbackSubject,
+        subjectBackfillVersion: SUBJECT_BACKFILL_VERSION,
+      });
       continue;
     }
     if (task.subject && task.subject !== "作业") continue;

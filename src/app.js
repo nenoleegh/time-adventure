@@ -4,19 +4,19 @@ import {
   formatDateCN,
   formatMinutes,
   weekKey,
-} from "./utils/date.js?v=1.14.2";
+} from "./utils/date.js?v=1.14.3";
 import {
   DEFAULT_PRODUCTS,
   validateRewardSettings,
-} from "./services/reward-rules.js?v=1.14.2";
+} from "./services/reward-rules.js?v=1.14.3";
 import {
   getSettings,
   getSettingHistory,
   saveSettings,
   setParentPin,
   verifyParentPin,
-} from "./services/settings-service.js?v=1.14.2";
-import { getAll, exportDatabase, importDatabase } from "./services/db.js?v=1.14.2";
+} from "./services/settings-service.js?v=1.14.3";
+import { getAll, exportDatabase, importDatabase } from "./services/db.js?v=1.14.3";
 import {
   createTask,
   deleteTask,
@@ -32,8 +32,8 @@ import {
   updateTask,
   backfillTaskSubjects,
   markTaskReminderShown,
-} from "./services/task-service.js?v=1.14.2";
-import { getLedger } from "./services/ledger-service.js?v=1.14.2";
+} from "./services/task-service.js?v=1.14.3";
+import { getLedger } from "./services/ledger-service.js?v=1.14.3";
 import {
   cancelRedemption,
   approveRedemption,
@@ -41,47 +41,47 @@ import {
   markRedeemed,
   rejectRedemption,
   requestRedemption,
-} from "./services/redemption-service.js?v=1.14.2";
-import { getReflection, saveReflection } from "./services/reflection-service.js?v=1.14.2";
+} from "./services/redemption-service.js?v=1.14.3";
+import { getReflection, saveReflection } from "./services/reflection-service.js?v=1.14.3";
 import {
   estimateFeedback,
   elapsedMs,
   resolveTaskSubject,
   SUBJECT_OPTIONS,
   TASK_TYPES,
-} from "./services/task-rules.js?v=1.14.2";
-import { ledgerBalance } from "./services/ledger-rules.js?v=1.14.2";
-import { todayView } from "./views/today.js?v=1.14.2";
-import { planView } from "./views/plan.js?v=1.14.2";
-import { rewardsView } from "./views/rewards.js?v=1.14.2";
-import { growthView } from "./views/growth.js?v=1.14.2";
+} from "./services/task-rules.js?v=1.14.3";
+import { ledgerBalance } from "./services/ledger-rules.js?v=1.14.3";
+import { todayView } from "./views/today.js?v=1.14.3";
+import { planView } from "./views/plan.js?v=1.14.3";
+import { rewardsView } from "./views/rewards.js?v=1.14.3";
+import { growthView } from "./views/growth.js?v=1.14.3";
 import {
   parentView,
   REWARD_PRODUCT_TEMPLATES,
   rewardProductFieldsHtml,
-} from "./views/parent.js?v=1.14.2";
-import { helpDialogHtml } from "./views/help.js?v=1.14.2";
-import { escapeHtml, icon } from "./ui/html.js?v=1.14.2";
-import { validatePin } from "./utils/pin.js?v=1.14.2";
-import { makeId } from "./utils/id.js?v=1.14.2";
+} from "./views/parent.js?v=1.14.3";
+import { helpDialogHtml } from "./views/help.js?v=1.14.3";
+import { escapeHtml, icon } from "./ui/html.js?v=1.14.3";
+import { validatePin } from "./utils/pin.js?v=1.14.3";
+import { makeId } from "./utils/id.js?v=1.14.3";
 import {
   minutesToTime,
   parseTeacherMessage,
   timeToMinutes,
-} from "./services/teacher-import-rules.js?v=1.14.2";
+} from "./services/teacher-import-rules.js?v=1.14.3";
 import {
   backfillFeedbackSubjects,
   commitTeacherImport,
   getFeedbackForDate,
   scrubTeacherImportMessages,
-} from "./services/teacher-import-service.js?v=1.14.2";
+} from "./services/teacher-import-service.js?v=1.14.3";
 import {
   importEntryDialogHtml,
   importExampleText,
   importPreviewDialogHtml,
   importSettingsDialogHtml,
-} from "./views/teacher-import.js?v=1.14.2";
-import { installTimelineDrag } from "./ui/timeline-drag.js?v=1.14.2";
+} from "./views/teacher-import.js?v=1.14.3";
+import { installTimelineDrag } from "./ui/timeline-drag.js?v=1.14.3";
 import {
   buildCourseOccurrences,
   courseHasConflict,
@@ -89,39 +89,39 @@ import {
   markCourseDuplicates,
   parseCourseText,
   parseCourseRows,
-} from "./services/course-schedule-rules.js?v=1.14.2";
+} from "./services/course-schedule-rules.js?v=1.14.3";
 import {
   deleteCourseTemplate,
   getCourseTemplates,
   saveCourseTemplates,
-} from "./services/course-schedule-service.js?v=1.14.2";
+} from "./services/course-schedule-service.js?v=1.14.3";
 import {
   COURSE_EXAMPLE,
   courseImportEntryHtml,
   courseImportPreviewHtml,
   courseManagerHtml,
   deleteCourseDialogHtml,
-} from "./views/course-import.js?v=1.14.2";
+} from "./views/course-import.js?v=1.14.3";
 import {
   parseDelimitedText,
   readCourseSpreadsheet,
   rowsToTsv,
-} from "./services/table-file.js?v=1.14.2";
+} from "./services/table-file.js?v=1.14.3";
 import {
   applyFeatureSettings,
   FEATURES,
-} from "./config/features.js?v=1.14.2";
+} from "./config/features.js?v=1.14.3";
 import {
   DEFAULT_THEME_ID,
   normalizeThemeId,
   THEME_OPTIONS,
-} from "./config/themes.js?v=1.14.2";
+} from "./config/themes.js?v=1.14.3";
 import {
   buildTaskCalendarIcs,
   calendarFileName,
   findDueTaskReminder,
   reminderKey,
-} from "./services/reminder-rules.js?v=1.14.2";
+} from "./services/reminder-rules.js?v=1.14.3";
 import {
   careForPet,
   awardPetPointsForTask,
@@ -132,14 +132,14 @@ import {
   reAdoptPet,
   tapPetEgg,
   treatPet,
-} from "./services/pet-service.js?v=1.14.2";
-import { petView } from "./views/pet.js?v=1.14.2";
+} from "./services/pet-service.js?v=1.14.3";
+import { petView } from "./views/pet.js?v=1.14.3";
 import {
   isPetSleepTime,
   PET_CARE_ACTIONS,
   PET_CARE_COSTS,
   petVisualState,
-} from "./services/pet-rules.js?v=1.14.2";
+} from "./services/pet-rules.js?v=1.14.3";
 
 const ALL_ROUTES = [
   { id: "today", label: "今天", icon: "today" },
@@ -2048,6 +2048,11 @@ document.addEventListener("pointerdown", ensureReminderAudio, { passive: true })
 
 dialog.addEventListener("click", (event) => {
   if (event.target === dialog) closeDialog();
+});
+
+dialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeDialog();
 });
 
 installTimelineDrag(async (taskId, schedule) => {

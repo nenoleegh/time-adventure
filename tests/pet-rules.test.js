@@ -14,6 +14,7 @@ import {
   petStatusFor,
   petVisualState,
   spendPetPoints,
+  PET_VISUAL_SCALE,
   PET_WEIGHT,
 } from "../src/services/pet-rules.js";
 
@@ -218,7 +219,7 @@ test("weight grows slowly with age and is capped", () => {
   const start = new Date("2026-10-01T08:00:00.000Z");
   const baby = hatchedProfile(start);
   assert.equal(baby.weightKg, PET_WEIGHT.birthKg);
-  assert.equal(petSizeScale(baby), .33);
+  assert.equal(petSizeScale(baby), PET_VISUAL_SCALE.min);
   const grown = advancePetProfile(
     baby,
     new Date("2026-10-15T08:00:00.000Z"),
@@ -236,7 +237,8 @@ test("weight grows slowly with age and is capped", () => {
     new Date("2026-10-01T08:00:00.000Z"),
   );
   assert.equal(capped.weightKg, PET_WEIGHT.maxKg);
-  assert.equal(petSizeScale(capped), 1);
+  assert.equal(petSizeScale(capped), PET_VISUAL_SCALE.max);
+  assert.equal(PET_VISUAL_SCALE.max, 0.85);
 });
 
 test("feeding increases weight without exceeding the cap", () => {

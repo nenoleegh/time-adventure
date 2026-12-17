@@ -14,6 +14,14 @@ import {
   validateRedemption,
   validateRewardSettings,
 } from "../src/services/reward-rules.js";
+import {
+  planReflectionReward,
+  planTaskReward,
+} from "../src/services/ledger-service.js";
+import {
+  applyFeatureSettings,
+  FEATURES,
+} from "../src/config/features.js?v=1.14.3";
 
 test("ledger balance is calculated from append-only entries", () => {
   const entries = [{ amount: 10 }, { amount: -20 }, { amount: 20 }, { amount: 2 }];
@@ -151,4 +159,86 @@ test("custom rewards support privileged activities and validate their fields", (
     })[0],
     /1 至 240 分钟/,
   );
+});
+
+test("task rewards are planned once and respect the daily cap", () => {
+  const previous = FEATURES.rewards;
+  applyFeatureSettings({ rewardsEnabled: true });
+  try {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      completionReward: 10,
+      dailyRewardCap: 60,
+    };
+    const task = {
+      id: "task-plan",
+      title: "示例任务",
+      date: "2026-12-17",
+    };
+    const first = planTaskReward({ task, entries: [], settings });
+    assert.equal(first.added, true);
+    assert.equal(first.amount, 10);
+    assert.equal(first.entry.idempotencyKey, rewardKey(task.id));
+
+    const duplicate = planTaskReward({
+      task,
+      entries: [first.entry],
+      settings,
+    });
+    assert.equal(duplicate.added, false);
+    assert.equal(duplicate.entry, null);
+
+    const capped = planTaskReward({
+      task: { ...task, id: "task-plan-2" },
+      entries: [{ amount: 55, type: "reward", date: task.date }],
+      settings,
+    });
+    assert.equal(capped.amount, 5);
+    assert.equal(capped.capped, true);
+
+    const exhausted = planTaskReward({
+      task: { ...task, id: "task-plan-3" },
+      entries: [{ amount: 60, type: "reward", date: task.date }],
+      settings,
+    });
+    assert.equal(exhausted.added, false);
+    assert.equal(exhausted.capped, true);
+  } finally {
+    applyFeatureSettings({ rewardsEnabled: previous });
+  }
+});
+
+test("reflection rewards share the same daily budget and remain idempotent", () => {
+  const previous = FEATURES.rewards;
+  applyFeatureSettings({ rewardsEnabled: true });
+  try {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      reflectionReward: 2,
+      dailyRewardCap: 60,
+    };
+    const day = "2026-12-17";
+    const first = planReflectionReward({ day, entries: [], settings });
+    assert.equal(first.added, true);
+    assert.equal(first.amount, 2);
+    assert.equal(first.entry.idempotencyKey, `reflection:${day}:awarded`);
+
+    const duplicate = planReflectionReward({
+      day,
+      entries: [first.entry],
+      settings,
+    });
+    assert.equal(duplicate.added, false);
+    assert.equal(duplicate.entry, null);
+
+    const capped = planReflectionReward({
+      day,
+      entries: [{ amount: 59, type: "reward", date: day }],
+      settings,
+    });
+    assert.equal(capped.amount, 1);
+    assert.equal(capped.capped, true);
+  } finally {
+    applyFeatureSettings({ rewardsEnabled: previous });
+  }
 });

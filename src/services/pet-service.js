@@ -4,7 +4,7 @@ import {
   putRecord,
   transactionDone,
   openDatabase,
-} from "./db.js?v=1.14.2";
+} from "./db.js?v=1.14.3";
 import { makeId } from "../utils/id.js";
 import { dateKey } from "../utils/date.js";
 import {
@@ -22,10 +22,10 @@ import {
   petNameIsValid,
   isPetSleepTime,
   PET_SLEEP_LABEL,
-} from "./pet-rules.js?v=1.14.2";
+} from "./pet-rules.js?v=1.14.3";
 
-function nowIso() {
-  return new Date().toISOString();
+function nowIso(now = new Date()) {
+  return (now instanceof Date ? now : new Date(now)).toISOString();
 }
 
 async function savePet(profile, log = null) {
@@ -38,15 +38,16 @@ async function savePet(profile, log = null) {
   return profile;
 }
 
-function careLog(action, message, profile) {
-  const createdAt = nowIso();
+function careLog(action, message, profile, now = new Date()) {
+  const createdAt = nowIso(now);
+  const localDate = now instanceof Date ? now : new Date(now);
   return {
     id: makeId("petcare"),
     petId: profile.id,
     action,
     message,
     createdAt,
-    date: createdAt.slice(0, 10),
+    date: dateKey(localDate),
   };
 }
 
@@ -105,7 +106,7 @@ export async function hatchPetWithName(name, now = new Date()) {
   if (!petNameIsValid(name)) {
     throw new Error("名字需要包含 1 至 12 个字符。");
   }
-  const createdAt = nowIso();
+  const createdAt = nowIso(now);
   const next = {
     ...profile,
     stage: "baby",
@@ -119,7 +120,7 @@ export async function hatchPetWithName(name, now = new Date()) {
   };
   await savePet(
     next,
-    careLog("hatch", `${next.name}从蛋里孵出来了`, next),
+    careLog("hatch", `${next.name}从蛋里孵出来了`, next, now),
   );
   return next;
 }
@@ -147,7 +148,7 @@ export async function careForPet(action, now = new Date()) {
   };
   await savePet(
     { ...result.profile, petPoints: spent.profile.petPoints },
-    careLog(action, labels[action] || "照顾了小恐龙", result.profile),
+    careLog(action, labels[action] || "照顾了小恐龙", result.profile, now),
   );
   return {
     ...result,
@@ -168,7 +169,7 @@ export async function treatPet(now = new Date()) {
   }
   const next = applyPetTreatment(profile, now);
   const saved = { ...next, petPoints: spent.profile.petPoints };
-  await savePet(saved, careLog("treat", "使用了药品，开始恢复", saved));
+  await savePet(saved, careLog("treat", "使用了药品，开始恢复", saved, now));
   return saved;
 }
 
@@ -184,6 +185,7 @@ export async function awardPetPointsForTask(task, now = new Date()) {
       "points",
       `完成任务「${task.title}」，获得 ${PET_TASK_COMPLETION_POINTS} 互动点`,
       next,
+      now,
     ),
   );
   return {
@@ -206,6 +208,9 @@ export async function backfillPetPointsForCompletedTasks(day = dateKey(), now = 
 
 export async function reAdoptPet(now = new Date()) {
   const profile = await createEggProfile(now);
-  await savePet(profile, careLog("reAdopt", "开始领养一只新的小恐龙", profile));
+  await savePet(
+    profile,
+    careLog("reAdopt", "开始领养一只新的小恐龙", profile, now),
+  );
   return profile;
 }

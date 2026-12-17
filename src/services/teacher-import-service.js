@@ -4,11 +4,11 @@ import {
   openDatabase,
   putMany,
   transactionDone,
-} from "./db.js?v=1.14.2";
+} from "./db.js?v=1.14.3";
 import { makeId } from "../utils/id.js";
 import { dateKey } from "../utils/date.js";
-import { detectSubject, normalizeEstimate } from "./task-rules.js?v=1.14.2";
-import { parseTeacherMessage } from "./teacher-import-rules.js?v=1.14.2";
+import { detectSubject, normalizeEstimate } from "./task-rules.js?v=1.14.3";
+import { parseTeacherMessage } from "./teacher-import-rules.js?v=1.14.3";
 
 const FEEDBACK_BACKFILL_VERSION = 3;
 
@@ -20,6 +20,10 @@ export async function getFeedbackForDate(day) {
 export function teacherImportMetadata(record) {
   const { message: _discardedMessage, ...metadata } = record;
   return metadata;
+}
+
+function feedbackDedupKey(note) {
+  return `${note.type}|${note.subject || "其他"}|${String(note.content || "").replaceAll(" ", "")}`;
 }
 
 export async function commitTeacherImport({ tasks, feedback, today = dateKey() }) {
@@ -68,11 +72,9 @@ export async function commitTeacherImport({ tasks, feedback, today = dateKey() }
   });
 
   const existingNotes = await getFeedbackForDate(today);
-  const existingKeys = new Set(
-    existingNotes.map((note) => `${note.type}|${note.content.replaceAll(" ", "")}`),
-  );
+  const existingKeys = new Set(existingNotes.map(feedbackDedupKey));
   const feedbackRecords = feedback
-    .filter((item) => !existingKeys.has(`${item.type}|${item.content.replaceAll(" ", "")}`))
+    .filter((item) => !existingKeys.has(feedbackDedupKey(item)))
     .map((item) => ({
       id: makeId("feedback"),
       date: today,
@@ -180,18 +182,17 @@ export async function backfillFeedbackSubjects() {
         importById.get(note.sourceImportId),
       );
       const content = sanitizeImportedFeedbackContent(note.content);
-      if (
-        resolvedSubject ||
-        content !== note.content ||
-        note.feedbackBackfillVersion !== FEEDBACK_BACKFILL_VERSION
-      ) {
-        changed.push({
-          ...note,
-          subject: resolvedSubject || note.subject || "其他",
-          content,
-          feedbackBackfillVersion: FEEDBACK_BACKFILL_VERSION,
-        });
-      }
+      const contentSubject = detectSubject(content);
+      const fallbackSubject =
+        note.subject && note.subject !== "作业"
+          ? note.subject
+          : contentSubject;
+      changed.push({
+        ...note,
+        subject: resolvedSubject || fallbackSubject,
+        content,
+        feedbackBackfillVersion: FEEDBACK_BACKFILL_VERSION,
+      });
       continue;
     }
     if (note.subject && note.subject !== "作业") continue;

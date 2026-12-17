@@ -14,6 +14,11 @@ export const PET_WEIGHT = {
   feedGainKg: 0.12,
 };
 
+export const PET_VISUAL_SCALE = {
+  min: 0.33,
+  max: 0.85,
+};
+
 export const PET_CARE_ACTIONS = {
   feed: { label: "喂食", need: "satiety", gain: 20, cost: 1 },
   water: { label: "喂水", need: "hydration", gain: 20, cost: 1 },
@@ -167,7 +172,14 @@ export function petSizeScale(profile) {
   );
   const progress =
     (weight - PET_WEIGHT.birthKg) / (PET_WEIGHT.maxKg - PET_WEIGHT.birthKg);
-  return 0.33 + Math.max(0, Math.min(1, progress)) * 0.67;
+  const scale =
+    PET_VISUAL_SCALE.min +
+    Math.max(0, Math.min(1, progress)) *
+      (PET_VISUAL_SCALE.max - PET_VISUAL_SCALE.min);
+  return Math.min(
+    PET_VISUAL_SCALE.max,
+    Math.max(PET_VISUAL_SCALE.min, scale),
+  );
 }
 
 export function applyPetPointAward(profile, task, now = new Date()) {

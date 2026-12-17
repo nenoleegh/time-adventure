@@ -1,10 +1,10 @@
 import {
   DEFAULT_IMPORT_SETTINGS,
-} from "../services/teacher-import-rules.js?v=1.14.2";
+} from "../services/teacher-import-rules.js?v=1.14.3";
 import { formatDateCN, parseDateKey } from "../utils/date.js";
 import { escapeAttr, escapeHtml, icon } from "../ui/html.js";
-import { FEATURES } from "../config/features.js?v=1.14.2";
-import { SUBJECT_OPTIONS } from "../services/task-rules.js?v=1.14.2";
+import { FEATURES } from "../config/features.js?v=1.14.3";
+import { SUBJECT_OPTIONS } from "../services/task-rules.js?v=1.14.3";
 
 function heading(eyebrow, title, description = "") {
   return `

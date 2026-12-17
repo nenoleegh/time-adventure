@@ -1,7 +1,7 @@
 import { formatDateCN } from "../utils/date.js";
-import { REDEMPTION_STATUSES } from "../services/reward-rules.js?v=1.14.2";
+import { REDEMPTION_STATUSES } from "../services/reward-rules.js?v=1.14.3";
 import { escapeAttr, escapeHtml, icon } from "../ui/html.js";
-import { THEME_OPTIONS } from "../config/themes.js?v=1.14.2";
+import { THEME_OPTIONS } from "../config/themes.js?v=1.14.3";
 
 export const REWARD_PRODUCT_TEMPLATES = [
   {
